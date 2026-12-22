@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/krikbuzz}
+    username: ${DB_USER:root}
+    password: ${DB_PASS:}
+    hikari:
+      # Don't crash at startup if MySQL isn't ready (useful while we only test /api/health).
+      initialization-fail-timeout: -1
+
+server:
+  port: ${PORT:8080}
