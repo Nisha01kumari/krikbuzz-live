@@ -1,0 +1,6 @@
+.env
+node_modules/
+client/dist/
+backend/src/main/resources/static/
+.idea/
+*.log
