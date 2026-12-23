@@ -27,3 +27,10 @@ Three lines per step: what I built, why, and what could break.
 - Used the Maven Wrapper (`mvnw`) because Maven is not installed locally.
 - Added `cycle` to balls and predictions (see Step 2).
 - Deployed without a database first, to get a live URL early. MySQL comes with the auth step.
+
+Step 4 : Authentication and User Roles
+- What I implemented: Created signup and login functionality using BCrypt to securely encrypt passwords. Added JWT authentication to verify users and implemented role-based access, where only ADMIN users can access admin-related features. The admin account is created using environment variables. All 23 test cases are passing.
+
+- How it works: When a user logs in, the server generates a JWT token containing the user's role. Whenever the user makes a request, the server checks the token and verifies their role. During signup, users are automatically assigned the FAN role because they cannot choose their own role.
+
+- Things to improve: Login does not have a request limit yet, so someone could try multiple passwords. Also, JWT tokens cannot be invalidated before their expiry time. I also had to manually specify the nimbus-jose-jwt library version (10.9.1) because Spring Boot 4 does not manage its version automatically.

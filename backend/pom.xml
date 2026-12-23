@@ -81,6 +81,11 @@
 			<artifactId>spring-boot-starter-websocket-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+			<version>10.9.1</version>
+        </dependency>
 	</dependencies>
 
 	<build>
