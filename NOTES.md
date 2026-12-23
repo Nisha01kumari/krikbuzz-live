@@ -39,3 +39,8 @@ Step 5: Scoreboard (M2)
 - Built: I created a computeScoreboard(balls, oversLimit) function inside ScoreboardService and wrote 19 unit tests to check if everything is working correctly.
 - Why: In cricket, wide and no-ball ke runs score mein add hote hain, but ye legal balls nahi hote. Isliye overs aur run rate calculate karte time sirf legal balls count ki hain. Also, score ball-by-ball data se calculate hota hai, so score mismatch hone ka chance kam hai.
 - Could break: Agar har request par saari balls se score dobara calculate karenge, toh large scale par performance slow ho sakti hai. Also, batter ke balls faced aur bowler ke runs conceded calculate karne ke liye maine kuch rules assume kiye hain.
+
+## Step 6 (part 1): Ball simulator
+- Built: weighted BallGenerator, repositories, SimulatorService (one ball per tick), SimulatorScheduler switched on by SIMULATOR_ENABLED.
+- Why: every decision is recomputed from the DB (MAX(seq)+1, current cycle, scoreboard), so a restart continues in the right place; UNIQUE(match_id, seq) is the last defence.
+- Could break: two instances writing at once until GET_LOCK is added; the 10 s pause relies on the last ball's timestamp.
