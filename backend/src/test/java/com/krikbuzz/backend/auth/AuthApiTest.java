@@ -86,15 +86,19 @@ class AuthApiTest {
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"not-an-email","password":"password123","name":"Nisha"}"""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.email").exists());
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"a@b.com","password":"short","name":"Nisha"}"""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.password").exists());
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"a@b.com","password":"password123","name":"  "}"""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.name").exists());
+                
     }
 
     @Test
@@ -103,7 +107,8 @@ class AuthApiTest {
                 .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered"));
 
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON).content(VALID_SIGNUP))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Email already registered"));
     }
 
     @Test
