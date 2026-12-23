@@ -20,3 +20,6 @@ app:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  simulator:
+    enabled: ${SIMULATOR_ENABLED:false}
+    delay-ms: 2500
