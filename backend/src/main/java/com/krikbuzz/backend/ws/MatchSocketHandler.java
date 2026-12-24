@@ -12,6 +12,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 @Component
 public class MatchSocketHandler extends TextWebSocketHandler {
@@ -20,6 +21,8 @@ public class MatchSocketHandler extends TextWebSocketHandler {
     private static final String MATCH_ID = "matchId";
     private static final String CLIENT = "client";
     static final int REPLAY_CHUNK = 500;
+    static final int SEND_TIME_LIMIT_MS = 10_000;
+    static final int BUFFER_LIMIT_BYTES = 64 * 1024;
 
     private final MatchHub hub;
     private final BallRepository balls;
@@ -55,7 +58,9 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        ClientConnection client = new ClientConnection(session, since);
+        // One wrapper per fan: sends on this session are serialized one at a time.
+        WebSocketSession safe = new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_LIMIT_BYTES);
+        ClientConnection client = new ClientConnection(safe, since);
         session.getAttributes().put(MATCH_ID, matchId);
         session.getAttributes().put(CLIENT, client);
 
@@ -63,7 +68,7 @@ public class MatchSocketHandler extends TextWebSocketHandler {
         hub.register(matchId, client);
         log.info("ws connected session={} matchId={} since={} fans={}",
                 session.getId(), matchId, since, hub.size(matchId));
-        session.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
+            safe.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
 
         // STEP 2: replay every ball after `since`, in chunks.
         long cursor = since;
@@ -77,6 +82,7 @@ public class MatchSocketHandler extends TextWebSocketHandler {
                 break;
             }
         }
+            
 
         // STEP 3: flush the buffer (skipping seq <= lastSent) and go live.
         client.goLive();

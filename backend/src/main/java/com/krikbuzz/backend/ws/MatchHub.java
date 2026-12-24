@@ -1,7 +1,6 @@
 package com.krikbuzz.backend.ws;
 
 import com.krikbuzz.backend.match.Ball;
-import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,15 +50,14 @@ public class MatchHub {
         if (room == null || room.isEmpty()) {
             return;
         }
-        TextMessage message = toMessage(ball);      // serialize ONCE
-
+        TextMessage message = toMessage(ball);
+              // serialize ONCE
         for (ClientConnection client : room) {
-            try {
-                client.deliverLive(ball.seq(), message);
-            } catch (IOException e) {
-                log.warn("send failed, dropping session={}", client.session().getId());
+            if (client.isClosed()) {
                 room.remove(client);
+                continue;
             }
+            client.deliverLive(ball.seq(), message);     // never blocks on the network
         }
     }
 }

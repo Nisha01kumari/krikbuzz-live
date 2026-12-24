@@ -3,18 +3,29 @@ package com.krikbuzz.backend.ws;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
-/** State of one connected fan: replay, buffer and live mode. */
+/** State of one connected fan: replay, buffer, outbox and live mode. */
 final class ClientConnection {
+
+    private static final Logger log = LoggerFactory.getLogger(ClientConnection.class);
+    static final int OUTBOX_CAPACITY = 256;
 
     private record Pending(long seq, TextMessage message) {}
 
     private final WebSocketSession session;
-    private final List<Pending> buffer = new ArrayList<>();
+    private final List<Pending> buffer = new ArrayList<>();                 // used while replaying
+    private final BlockingQueue<Pending> outbox = new ArrayBlockingQueue<>(OUTBOX_CAPACITY);
     private boolean live = false;
-    private long lastSent;
+    private volatile long lastSent;
+    private volatile boolean closed = false;
 
     ClientConnection(WebSocketSession session, long since) {
         this.session = session;
@@ -25,36 +36,76 @@ final class ClientConnection {
         return session;
     }
 
-    /** Called by the hub for every new ball. Buffered until replay is done. */
-    synchronized void deliverLive(long seq, TextMessage message) throws IOException {
-        if (!live) {
-            buffer.add(new Pending(seq, message));
+    boolean isClosed() {
+        return closed;
+    }
+
+    /** Called by the simulator thread. It never waits for the network. */
+    synchronized void deliverLive(long seq, TextMessage message) {
+        if (closed) {
             return;
         }
-        send(seq, message);
+        Pending p = new Pending(seq, message);
+        if (!live) {
+            buffer.add(p);              // fan is still replaying
+            return;
+        }
+        enqueue(p);
     }
 
-    /** Called by the replay loop, in increasing seq order. */
-    synchronized void deliverReplay(long seq, TextMessage message) throws IOException {
-        send(seq, message);
+    /** Replay runs on this fan's own handler thread, so waiting here only slows this fan. */
+    void deliverReplay(long seq, TextMessage message) throws IOException {
+        if (seq <= lastSent) {
+            return;
+        }
+        session.sendMessage(message);
+        lastSent = seq;
     }
 
-    /** Replay finished: flush what arrived meanwhile, then switch to live. */
-    synchronized void goLive() throws IOException {
+    /** Replay finished: move buffered balls to the outbox, then start the sender. */
+    synchronized void goLive() {
         for (Pending p : buffer) {
-            send(p.seq(), p.message());
+            enqueue(p);
         }
         buffer.clear();
         live = true;
+        Thread.ofVirtual().name("ws-sender-" + session.getId()).start(this::senderLoop);
     }
 
-    private void send(long seq, TextMessage message) throws IOException {
-        if (seq <= lastSent) {
-            return;                      // this fan already has it
+    private void enqueue(Pending p) {
+        if (!outbox.offer(p)) {
+            log.warn("slow client, outbox full, dropping session={}", session.getId());
+            close(CloseStatus.SESSION_NOT_RELIABLE.withReason("too slow"));
         }
-        if (session.isOpen()) {
-            session.sendMessage(message);
+    }
+
+    private void senderLoop() {
+        try {
+            while (!closed) {
+                Pending p = outbox.poll(1, TimeUnit.SECONDS);
+                if (p == null || p.seq() <= lastSent) {
+                    continue;           // nothing yet, or the fan already has it
+                }
+                session.sendMessage(p.message());
+                lastSent = p.seq();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.info("sender stopped session={} reason={}", session.getId(), e.toString());
+            close(CloseStatus.SERVER_ERROR);
         }
-        lastSent = seq;
+    }
+
+    /** Closing may itself wait on a stuck socket, so it runs on its own thread. */
+    void close(CloseStatus status) {
+        closed = true;
+        Thread.startVirtualThread(() -> {
+            try {
+                session.close(status);
+            } catch (Exception ignored) {
+                // already closed or broken
+            }
+        });
     }
 }
