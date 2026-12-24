@@ -1,5 +1,9 @@
 package com.krikbuzz.backend.ws;
 
+import com.krikbuzz.backend.match.Ball;
+import com.krikbuzz.backend.match.BallRepository;
+import com.krikbuzz.backend.match.MatchRepository;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -14,12 +18,17 @@ public class MatchSocketHandler extends TextWebSocketHandler {
 
     private static final Logger log = LoggerFactory.getLogger(MatchSocketHandler.class);
     private static final String MATCH_ID = "matchId";
+    private static final String CLIENT = "client";
+    static final int REPLAY_CHUNK = 500;
 
     private final MatchHub hub;
+    private final BallRepository balls;
+    private final MatchRepository matches;
 
-    // Spring passes the one shared MatchHub here (constructor injection).
-    public MatchSocketHandler(MatchHub hub) {
+    public MatchSocketHandler(MatchHub hub, BallRepository balls, MatchRepository matches) {
         this.hub = hub;
+        this.balls = balls;
+        this.matches = matches;
     }
 
     @Override
@@ -41,21 +50,44 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             session.close(CloseStatus.BAD_DATA.withReason("matchId required, since must be a non-negative integer"));
             return;
         }
+        if (matches.findById(matchId).isEmpty()) {
+            session.close(CloseStatus.BAD_DATA.withReason("unknown match"));
+            return;
+        }
 
-        // Remember which room this session is in, so we can remove it on close.
+        ClientConnection client = new ClientConnection(session, since);
         session.getAttributes().put(MATCH_ID, matchId);
-        hub.register(matchId, session);
+        session.getAttributes().put(CLIENT, client);
 
+        // STEP 1: register first. From now on new balls are buffered for this fan.
+        hub.register(matchId, client);
         log.info("ws connected session={} matchId={} since={} fans={}",
                 session.getId(), matchId, since, hub.size(matchId));
         session.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
+
+        // STEP 2: replay every ball after `since`, in chunks.
+        long cursor = since;
+        while (true) {
+            List<Ball> chunk = balls.findSince(matchId, cursor, REPLAY_CHUNK);
+            for (Ball b : chunk) {
+                client.deliverReplay(b.seq(), hub.toMessage(b));
+                cursor = b.seq();
+            }
+            if (chunk.size() < REPLAY_CHUNK) {
+                break;
+            }
+        }
+
+        // STEP 3: flush the buffer (skipping seq <= lastSent) and go live.
+        client.goLive();
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         Object matchId = session.getAttributes().get(MATCH_ID);
-        if (matchId != null) {
-            hub.unregister((String) matchId, session);
+        Object client = session.getAttributes().get(CLIENT);
+        if (matchId != null && client != null) {
+            hub.unregister((String) matchId, (ClientConnection) client);
         }
         log.info("ws closed session={} status={}", session.getId(), status);
     }

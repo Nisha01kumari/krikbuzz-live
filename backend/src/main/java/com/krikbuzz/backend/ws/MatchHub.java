@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
@@ -19,46 +18,47 @@ public class MatchHub {
 
     private final ObjectMapper mapper;
 
-    // matchId -> all fans connected to that match (one "channel" per match)
-    private final Map<String, Set<WebSocketSession>> rooms = new ConcurrentHashMap<>();
+    // matchId -> every fan connected to that match
+    private final Map<String, Set<ClientConnection>> rooms = new ConcurrentHashMap<>();
 
     public MatchHub(ObjectMapper mapper) {
         this.mapper = mapper;
     }
 
-    public void register(String matchId, WebSocketSession session) {
-        rooms.computeIfAbsent(matchId, id -> ConcurrentHashMap.newKeySet()).add(session);
+    void register(String matchId, ClientConnection client) {
+        rooms.computeIfAbsent(matchId, id -> ConcurrentHashMap.newKeySet()).add(client);
     }
 
-    public void unregister(String matchId, WebSocketSession session) {
-        Set<WebSocketSession> room = rooms.get(matchId);
+    void unregister(String matchId, ClientConnection client) {
+        Set<ClientConnection> room = rooms.get(matchId);
         if (room != null) {
-            room.remove(session);
+            room.remove(client);
         }
     }
 
     public int size(String matchId) {
-        Set<WebSocketSession> room = rooms.get(matchId);
+        Set<ClientConnection> room = rooms.get(matchId);
         return room == null ? 0 : room.size();
     }
 
+    /** One JSON format for both replayed and live balls. */
+    public TextMessage toMessage(Ball ball) {
+        return new TextMessage(mapper.writeValueAsString(Map.of("type", "ball", "ball", ball)));
+    }
+
     public void broadcast(Ball ball) {
-        Set<WebSocketSession> room = rooms.get(ball.matchId());
+        Set<ClientConnection> room = rooms.get(ball.matchId());
         if (room == null || room.isEmpty()) {
             return;
         }
-        // Serialize ONCE, then send the same message to every fan.
-        TextMessage message = new TextMessage(
-                mapper.writeValueAsString(Map.of("type", "ball", "ball", ball)));
+        TextMessage message = toMessage(ball);      // serialize ONCE
 
-        for (WebSocketSession session : room) {
+        for (ClientConnection client : room) {
             try {
-                if (session.isOpen()) {
-                    session.sendMessage(message);
-                }
+                client.deliverLive(ball.seq(), message);
             } catch (IOException e) {
-                log.warn("send failed, dropping session={}", session.getId());
-                room.remove(session);
+                log.warn("send failed, dropping session={}", client.session().getId());
+                room.remove(client);
             }
         }
     }
