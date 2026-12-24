@@ -1,5 +1,6 @@
 package com.krikbuzz.backend.match;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.RowMapper;
@@ -41,5 +42,14 @@ public class MatchRepository {
                 .param("cycle", cycle)
                 .param("id", id)
                 .update();
+    }
+
+    public List<MatchInfo> findAll() {
+        return jdbc.sql("""
+                SELECT id, team_a, team_b, status, current_cycle, overs_limit
+                FROM matches ORDER BY id
+                """)
+                .query(MAPPER)
+                .list();
     }
 }

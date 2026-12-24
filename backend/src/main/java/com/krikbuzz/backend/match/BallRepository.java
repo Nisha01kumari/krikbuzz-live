@@ -82,4 +82,19 @@ public class BallRepository {
                 .query(BALL_MAPPER)
                 .list();
     }
+    public List<Ball> findSince(String matchId, long since, int limit) {
+        return jdbc.sql("""
+                SELECT match_id, seq, innings, over_no, ball_in_over, batter, bowler,
+                       runs, extra_type, extras, is_legal, wicket, wicket_type, ts
+                FROM balls
+                WHERE match_id = :matchId AND seq > :since
+                ORDER BY seq
+                LIMIT :limit
+                """)
+                .param("matchId", matchId)
+                .param("since", since)
+                .param("limit", limit)
+                .query(BALL_MAPPER)
+                .list();
+    }
 }
