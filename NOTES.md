@@ -52,3 +52,10 @@ Step 6 (Part 2): Lock and Admin Simulate
 - Why I built it: If the application is deployed on two servers, both servers should not generate balls at the same time. Only one server should handle the simulation. If the main server crashes, MySQL automatically releases the lock, and the standby server can take over.
 
 - What could go wrong: GET_LOCK might not work properly on the hosted database because TiDB requires a timeout of at least 1 second, so we use a 1-second timeout. Another issue is that the admin API and timer might try to generate a ball at the same time. We handle this using a UNIQUE key in the database and catch the duplicate-entry exception.
+
+Step 7 : REST endpoints
+- what is built: i created GET/api/matches , GET/api/matches:id and GET/api/matches/:id/balls?
+  since= (400 for bad since , 404 for unknown match , capped at 1000 balls per call), with 13 
+  MockMVC tests.
+- Why: since works as a cursor, so a client that was offline gets every missed ball in order with no gaps. The WebSocket replay in Step 8 will reuse the same query.
+- Could break: the scoreboard is recomputed on every request, which is slow for a huge match. A very old cursor needs repeated calls because of the 1000 cap.
