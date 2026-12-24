@@ -4,9 +4,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableWebSocket
+@EnableScheduling
 public class WebSocketConfig implements WebSocketConfigurer {
 
     private final MatchSocketHandler handler;

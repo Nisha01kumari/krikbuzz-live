@@ -13,6 +13,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
+import org.springframework.web.socket.PongMessage;
 
 @Component
 public class MatchSocketHandler extends TextWebSocketHandler {
@@ -96,5 +97,13 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             hub.unregister((String) matchId, (ClientConnection) client);
         }
         log.info("ws closed session={} status={}", session.getId(), status);
+    }
+        /** The browser answered our ping: this fan is alive. */
+    @Override
+    protected void handlePongMessage(WebSocketSession session, PongMessage message) {
+        Object client = session.getAttributes().get(CLIENT);
+        if (client != null) {
+            ((ClientConnection) client).touch();
+        }
     }
 }

@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.PingMessage;
 
 /** State of one connected fan: replay, buffer, outbox and live mode. */
 final class ClientConnection {
@@ -26,6 +27,7 @@ final class ClientConnection {
     private boolean live = false;
     private volatile long lastSent;
     private volatile boolean closed = false;
+    private volatile long lastSeen = System.currentTimeMillis();
 
     ClientConnection(WebSocketSession session, long since) {
         this.session = session;
@@ -105,6 +107,25 @@ final class ClientConnection {
                 session.close(status);
             } catch (Exception ignored) {
                 // already closed or broken
+            }
+        });
+    }
+        /** Called when the browser answers a ping. */
+    void touch() {
+        lastSeen = System.currentTimeMillis();
+    }
+
+    long lastSeen() {
+        return lastSeen;
+    }
+
+    /** Heartbeat ping. Runs on its own thread so a dead socket cannot stall the scheduler. */
+    void ping() {
+        Thread.startVirtualThread(() -> {
+            try {
+                session.sendMessage(new PingMessage());
+            } catch (Exception e) {
+                close(CloseStatus.SERVER_ERROR);
             }
         });
     }

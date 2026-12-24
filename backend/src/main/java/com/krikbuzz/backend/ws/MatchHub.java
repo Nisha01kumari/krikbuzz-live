@@ -9,11 +9,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.ObjectMapper;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.web.socket.CloseStatus;
 
 @Component
 public class MatchHub {
 
     private static final Logger log = LoggerFactory.getLogger(MatchHub.class);
+    static final long HEARTBEAT_INTERVAL_MS = 25_000;
+    static final long HEARTBEAT_TIMEOUT_MS = 60_000;
 
     private final ObjectMapper mapper;
 
@@ -58,6 +62,29 @@ public class MatchHub {
                 continue;
             }
             client.deliverLive(ball.seq(), message);     // never blocks on the network
+        }
+    }
+        @Scheduled(initialDelay = HEARTBEAT_INTERVAL_MS, fixedDelay = HEARTBEAT_INTERVAL_MS)
+    void heartbeat() {
+        checkConnections(System.currentTimeMillis());
+    }
+
+    /** Separate method with a time argument, so a test can pretend that time has passed. */
+    void checkConnections(long nowMillis) {
+        for (Set<ClientConnection> room : rooms.values()) {
+            for (ClientConnection client : room) {
+                if (client.isClosed()) {
+                    room.remove(client);
+                    continue;
+                }
+                if (nowMillis - client.lastSeen() > HEARTBEAT_TIMEOUT_MS) {
+                    log.info("no heartbeat, dropping session={}", client.session().getId());
+                    client.close(CloseStatus.SESSION_NOT_RELIABLE.withReason("no heartbeat"));
+                    room.remove(client);
+                    continue;
+                }
+                client.ping();
+            }
         }
     }
 }
