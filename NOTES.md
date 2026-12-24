@@ -64,3 +64,8 @@ Step 7 : REST endpoints
 - Built: /ws endpoint with matchId and since validation (close code 1007 on bad input), MatchHub with one room per match, and the simulator now broadcasts each saved ball to that room (JSON is serialized once per ball).
 - Why: rooms keep one match's balls away from other matches' fans, serializing once keeps CPU flat as fans grow, and broadcasting only after the DB save means fans never see a ball that is not stored.
 - Could break: replay of missed balls (since) is not done yet so a reconnecting fan has a gap, one slow fan can block the send loop, and the hub lives in one instance so fans on a standby instance would not get balls.
+
+### Step 8 part 2: replay, outbox and slow fans
+- Built: ClientConnection per fan (buffer, lastSent, bounded outbox of 256, own sender thread), replay of missed balls in chunks of 500, and 3 unit tests (order, no duplicate, slow fan).
+- Why: register first, replay from the DB, then flush the buffer skipping seq <= lastSent, so a reconnecting fan gets no gap and no duplicate. The outbox lets the simulator offer a ball without ever waiting for a slow network, and a fan whose outbox is full is dropped and recovers with since.
+- Could break: heartbeat and dead-connection cleanup are not done yet, replay from since=0 on a long-running demo sends thousands of balls, and the hub is per instance only.
