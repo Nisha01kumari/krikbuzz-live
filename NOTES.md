@@ -44,3 +44,11 @@ Step 5: Scoreboard (M2)
 - Built: weighted BallGenerator, repositories, SimulatorService (one ball per tick), SimulatorScheduler switched on by SIMULATOR_ENABLED.
 - Why: every decision is recomputed from the DB (MAX(seq)+1, current cycle, scoreboard), so a restart continues in the right place; UNIQUE(match_id, seq) is the last defence.
 - Could break: two instances writing at once until GET_LOCK is added; the 10 s pause relies on the last ball's timestamp.
+
+
+Step 6 (Part 2): Lock and Admin Simulate
+- What I built: Created SimulatorLock using MySQL GET_LOCK. If multiple application instances are running, only one instance can run the simulation at a time. Other instances wait and try to get the lock on every tick. Also created an admin API, POST /api/matches/:id/simulate, and wrote 5 MockMvc tests.
+
+- Why I built it: If the application is deployed on two servers, both servers should not generate balls at the same time. Only one server should handle the simulation. If the main server crashes, MySQL automatically releases the lock, and the standby server can take over.
+
+- What could go wrong: GET_LOCK might not work properly on the hosted database because TiDB requires a timeout of at least 1 second, so we use a 1-second timeout. Another issue is that the admin API and timer might try to generate a ball at the same time. We handle this using a UNIQUE key in the database and catch the duplicate-entry exception.
