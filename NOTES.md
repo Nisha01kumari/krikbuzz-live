@@ -69,3 +69,8 @@ Step 7 : REST endpoints
 - Built: ClientConnection per fan (buffer, lastSent, bounded outbox of 256, own sender thread), replay of missed balls in chunks of 500, and 3 unit tests (order, no duplicate, slow fan).
 - Why: register first, replay from the DB, then flush the buffer skipping seq <= lastSent, so a reconnecting fan gets no gap and no duplicate. The outbox lets the simulator offer a ball without ever waiting for a slow network, and a fan whose outbox is full is dropped and recovers with since.
 - Could break: heartbeat and dead-connection cleanup are not done yet, replay from since=0 on a long-running demo sends thousands of balls, and the hub is per instance only.
+
+### Step 8 part 3: heartbeat and handler tests
+- Built: heartbeat (ping every 25 s, fan dropped after 60 s without a pong) and 8 handler tests that use a fake DB and fake sockets: replay then live, a ball arriving in the middle of replay, a ball seen twice, 1200-ball replay in chunks of 500, and bad input.
+- Why: a dead phone never says goodbye, so without heartbeat its session would stay in the room forever. The race test builds the exact timing problem on purpose so it is checked every run, not just once by eye.
+- Could break: the 50-client load test against a real running server is not done yet, replay from since=0 sends the whole history, and all of this lives in one instance.
