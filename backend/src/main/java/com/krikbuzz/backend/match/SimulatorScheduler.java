@@ -16,14 +16,19 @@ public class SimulatorScheduler {
     private static final String MATCH_ID = "demo";
 
     private final SimulatorService simulator;
+    private final SimulatorLock lock;                       // CHANGE 1: new field
 
-    public SimulatorScheduler(SimulatorService simulator) {
+    public SimulatorScheduler(SimulatorService simulator, SimulatorLock lock) {   // CHANGE 2
         this.simulator = simulator;
+        this.lock = lock;
     }
 
     @Scheduled(initialDelay = 5000, fixedDelayString = "${app.simulator.delay-ms:2500}")
     public void tick() {
         try {
+            if (!lock.tryAcquire()) {                       // CHANGE 3: standby instances do nothing
+                return;
+            }
             simulator.playNextBall(MATCH_ID, System.currentTimeMillis())
                     .ifPresent(b -> log.info("ball seq={} innings={} over={}.{} runs={} extra={}{} wicket={}",
                             b.seq(), b.innings(), b.over(), b.ballInOver(),
