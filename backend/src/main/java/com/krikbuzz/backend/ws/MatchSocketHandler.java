@@ -13,6 +13,14 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class MatchSocketHandler extends TextWebSocketHandler {
 
     private static final Logger log = LoggerFactory.getLogger(MatchSocketHandler.class);
+    private static final String MATCH_ID = "matchId";
+
+    private final MatchHub hub;
+
+    // Spring passes the one shared MatchHub here (constructor injection).
+    public MatchSocketHandler(MatchHub hub) {
+        this.hub = hub;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
@@ -34,12 +42,21 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        log.info("ws connected session={} matchId={} since={}", session.getId(), matchId, since);
+        // Remember which room this session is in, so we can remove it on close.
+        session.getAttributes().put(MATCH_ID, matchId);
+        hub.register(matchId, session);
+
+        log.info("ws connected session={} matchId={} since={} fans={}",
+                session.getId(), matchId, since, hub.size(matchId));
         session.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        Object matchId = session.getAttributes().get(MATCH_ID);
+        if (matchId != null) {
+            hub.unregister((String) matchId, session);
+        }
         log.info("ws closed session={} status={}", session.getId(), status);
     }
 }
