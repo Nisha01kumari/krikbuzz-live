@@ -97,4 +97,25 @@ public class BallRepository {
                 .query(BALL_MAPPER)
                 .list();
     }
+    
+    /**
+     * True once the first legal ball of this over exists in this cycle.
+     * That is the moment predictions for the over are locked.
+     * (over is 0-based, same as the ball JSON.)
+     */
+    public boolean hasLegalBall(String matchId, int cycle, int innings, int over) {
+        Integer count = jdbc.sql("""
+                SELECT COUNT(*) FROM balls
+                WHERE match_id = :matchId AND cycle = :cycle
+                  AND innings = :innings AND over_no = :over
+                  AND is_legal = TRUE
+                """)
+                .param("matchId", matchId)
+                .param("cycle", cycle)
+                .param("innings", innings)
+                .param("over", over)
+                .query(Integer.class)
+                .single();
+        return count > 0;
+    }
 }
