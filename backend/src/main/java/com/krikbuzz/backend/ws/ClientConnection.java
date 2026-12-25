@@ -9,15 +9,18 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
-import org.springframework.web.socket.PingMessage;
 
 /** State of one connected fan: replay, buffer, outbox and live mode. */
 final class ClientConnection {
 
     private static final Logger log = LoggerFactory.getLogger(ClientConnection.class);
     static final int OUTBOX_CAPACITY = 256;
+
+    /** CHANGE: marks a message that is not a ball (leaderboard, chat...). It has no seq. */
+    static final long EVENT = -1;
 
     private record Pending(long seq, TextMessage message) {}
 
@@ -55,6 +58,17 @@ final class ClientConnection {
         enqueue(p);
     }
 
+    /**
+     * CHANGE: a message that is not a ball. Only fans that are already live get it.
+     * A fan still replaying skips it and reads the current state from REST instead.
+     */
+    synchronized void deliverEvent(TextMessage message) {
+        if (closed || !live) {
+            return;
+        }
+        enqueue(new Pending(EVENT, message));
+    }
+
     /** Replay runs on this fan's own handler thread, so waiting here only slows this fan. */
     void deliverReplay(long seq, TextMessage message) throws IOException {
         if (seq <= lastSent) {
@@ -85,11 +99,17 @@ final class ClientConnection {
         try {
             while (!closed) {
                 Pending p = outbox.poll(1, TimeUnit.SECONDS);
-                if (p == null || p.seq() <= lastSent) {
-                    continue;           // nothing yet, or the fan already has it
+                if (p == null) {
+                    continue;           // nothing yet
+                }
+                boolean isBall = p.seq() != EVENT;      // CHANGE: events skip the lastSent check
+                if (isBall && p.seq() <= lastSent) {
+                    continue;           // the fan already has this ball
                 }
                 session.sendMessage(p.message());
-                lastSent = p.seq();
+                if (isBall) {
+                    lastSent = p.seq(); // CHANGE: only balls move lastSent
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -110,7 +130,8 @@ final class ClientConnection {
             }
         });
     }
-        /** Called when the browser answers a ping. */
+
+    /** Called when the browser answers a ping. */
     void touch() {
         lastSeen = System.currentTimeMillis();
     }
