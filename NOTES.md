@@ -93,3 +93,7 @@ Could break: predictions from an old demo cycle that were never scored stay unsc
 Step 9 part 3 (leaderboard): the simulator scores finished overs after every ball (current and previous cycle) and sends a leaderboard event to live fans. GET /api/matches/{id}/leaderboard returns total points per fan with shared ranks for ties (1, 1, 3).
 Why: the event has no seq, so it takes a separate path that never touches lastSent, and fans who are still replaying skip it and read the board from REST.
 Could break: the board adds up points from all cycles of the demo match, so it grows forever; a scoring failure is only logged and retried after the next ball.
+
+Step 10 part 1 (chat): POST/GET /api/matches/{id}/chat. A message passes in this order: simple checks (empty, 300 chars, match exists), rate limit (5 per 10 s per fan, 429 with Retry-After), local blocklist (422 message_blocked), then it is saved and pushed to live fans as a flat "chat" event.
+Why: rate limit comes before moderation so spam never reaches the AI call; the blocklist matches whole words so a cricket word like "mishit" is not blocked.
+Could break: the rate limiter lives in memory (resets on restart, per instance); short words spelled with spaces pass the blocklist and need the AI layer.
