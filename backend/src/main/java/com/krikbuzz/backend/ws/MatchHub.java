@@ -81,7 +81,29 @@ public class MatchHub {
             client.deliverLive(ball.seq(), message);     // never blocks on the network
         }
     }
-        @Scheduled(initialDelay = HEARTBEAT_INTERVAL_MS, fixedDelay = HEARTBEAT_INTERVAL_MS)
+    
+    /**
+     * Sends a message that is not a ball (leaderboard, chat, ...) to every live fan of a match.
+     * The JSON is flat: "type" first, then the extra fields.
+     */
+    public void broadcastEvent(String matchId, String type, Map<String, Object> data) {
+        Set<ClientConnection> room = rooms.get(matchId);
+        if (room == null || room.isEmpty()) {
+            return;
+        }
+        Map<String, Object> msg = new LinkedHashMap<>();
+        msg.put("type", type);
+        msg.putAll(data);
+        TextMessage message = new TextMessage(mapper.writeValueAsString(msg));   // serialize ONCE
+        for (ClientConnection client : room) {
+            if (client.isClosed()) {
+                room.remove(client);
+                continue;
+            }
+            client.deliverEvent(message);                 // never blocks on the network
+        }
+    }
+    @Scheduled(initialDelay = HEARTBEAT_INTERVAL_MS, fixedDelay = HEARTBEAT_INTERVAL_MS)
     void heartbeat() {
         checkConnections(System.currentTimeMillis());
     }
