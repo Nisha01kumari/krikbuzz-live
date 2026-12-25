@@ -81,3 +81,7 @@ Result (local): 24 balls per fan, 0 gaps, p50=22 p95=46 max=104 ms. Could break:
 
 Known issue: on Render free plan, 1 of 3 load-test runs had a ball reach a fan 2.3 s late (spread 2.4 s). The other 2 runs had spread of about 220 ms. Cause not found (server pause, TiDB insert, or client side).
 Next: re-run the load test in Step 14 and see if every fan got the same ball late.
+
+Step 9 part 1 (predictions): POST /api/matches/{id}/predictions saves one guess (0-5, 6-10 or 11+) per fan per over. The user id comes from the token, not from the request body.
+Why: the lock is enforced on the server (first legal ball of the over exists -> 409), the bucket is validated in code because TiDB ignores CHECK, and the UNIQUE key decides when two requests arrive together.
+Could break: a prediction can slip in during the few milliseconds between the lock check and the insert while the first ball is being saved. Also a valid token for a deleted user would hit the foreign key and return 500.
