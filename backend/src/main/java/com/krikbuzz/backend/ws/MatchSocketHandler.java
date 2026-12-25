@@ -8,12 +8,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.PongMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
-import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
-import org.springframework.web.socket.PongMessage;
 
 @Component
 public class MatchSocketHandler extends TextWebSocketHandler {
@@ -49,6 +49,7 @@ public class MatchSocketHandler extends TextWebSocketHandler {
                 since = -1;
             }
         }
+        boolean wantsReplay = sinceText != null;     // no since in the URL = live balls only
 
         if (matchId == null || matchId.isBlank() || since < 0) {
             session.close(CloseStatus.BAD_DATA.withReason("matchId required, since must be a non-negative integer"));
@@ -67,26 +68,36 @@ public class MatchSocketHandler extends TextWebSocketHandler {
 
         // STEP 1: register first. From now on new balls are buffered for this fan.
         hub.register(matchId, client);
-        log.info("ws connected session={} matchId={} since={} fans={}",
-                session.getId(), matchId, since, hub.size(matchId));
-            safe.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
+        log.info("ws connected session={} matchId={} since={} replay={} fans={}",
+                session.getId(), matchId, since, wantsReplay, hub.size(matchId));
+        safe.sendMessage(new TextMessage("{\"type\":\"hello\"}"));
 
-        // STEP 2: replay every ball after `since`, in chunks.
-        long cursor = since;
-        while (true) {
-            List<Ball> chunk = balls.findSince(matchId, cursor, REPLAY_CHUNK);
-            for (Ball b : chunk) {
-                client.deliverReplay(b.seq(), hub.toMessage(b));
-                cursor = b.seq();
-            }
-            if (chunk.size() < REPLAY_CHUNK) {
-                break;
+        // STEP 2: replay every ball after `since`, in chunks (only if the client asked for it).
+        if (wantsReplay) {
+            long cursor = since;
+            while (true) {
+                List<Ball> chunk = balls.findSince(matchId, cursor, REPLAY_CHUNK);
+                for (Ball b : chunk) {
+                    client.deliverReplay(b.seq(), hub.toMessage(b));
+                    cursor = b.seq();
+                }
+                if (chunk.size() < REPLAY_CHUNK) {
+                    break;
+                }
             }
         }
-            
 
         // STEP 3: flush the buffer (skipping seq <= lastSent) and go live.
         client.goLive();
+    }
+
+    /** The browser answered our ping: this fan is alive. */
+    @Override
+    protected void handlePongMessage(WebSocketSession session, PongMessage message) {
+        Object client = session.getAttributes().get(CLIENT);
+        if (client != null) {
+            ((ClientConnection) client).touch();
+        }
     }
 
     @Override
@@ -97,13 +108,5 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             hub.unregister((String) matchId, (ClientConnection) client);
         }
         log.info("ws closed session={} status={}", session.getId(), status);
-    }
-        /** The browser answered our ping: this fan is alive. */
-    @Override
-    protected void handlePongMessage(WebSocketSession session, PongMessage message) {
-        Object client = session.getAttributes().get(CLIENT);
-        if (client != null) {
-            ((ClientConnection) client).touch();
-        }
     }
 }

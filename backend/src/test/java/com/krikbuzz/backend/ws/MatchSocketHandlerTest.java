@@ -27,6 +27,10 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
 import tools.jackson.databind.json.JsonMapper;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 
 /** Real handler + real hub + real ClientConnection. Only the DB and the socket are fake. */
 class MatchSocketHandlerTest {
@@ -202,5 +206,24 @@ class MatchSocketHandlerTest {
 
         handler.afterConnectionClosed(s, CloseStatus.NORMAL);
         assertEquals(0, hub.size("demo"));
+    }
+    @Test
+    void withoutSinceTheFanGetsOnlyLiveBalls() throws Exception {
+        demoMatchExists();
+        WebSocketSession s = fakeSession("ws://localhost/ws?matchId=demo");
+        List<String> sent = recordSends(s);
+
+        handler.afterConnectionEstablished(s);
+        hub.broadcast(ball(9));
+
+        awaitSeqs(sent, List.of(9L));
+        verify(balls, never()).findSince(anyString(), anyLong(), anyInt());   // no history was read
+    }
+
+    @Test
+    void messageIsFlatWithSeqAtTheTopLevel() {
+        String payload = hub.toMessage(ball(7)).getPayload();
+
+        assertTrue(payload.startsWith("{\"type\":\"ball\",\"matchId\":\"demo\",\"seq\":7,"));
     }
 }

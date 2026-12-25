@@ -11,6 +11,7 @@ import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.socket.CloseStatus;
+import java.util.LinkedHashMap;
 
 @Component
 public class MatchHub {
@@ -45,10 +46,26 @@ public class MatchHub {
     }
 
     /** One JSON format for both replayed and live balls. */
+        /** One JSON format for replayed and live balls. Flat, as the contract says. */
     public TextMessage toMessage(Ball ball) {
-        return new TextMessage(mapper.writeValueAsString(Map.of("type", "ball", "ball", ball)));
+        Map<String, Object> msg = new LinkedHashMap<>();
+        msg.put("type", "ball");
+        msg.put("matchId", ball.matchId());
+        msg.put("seq", ball.seq());
+        msg.put("innings", ball.innings());
+        msg.put("over", ball.over());
+        msg.put("ballInOver", ball.ballInOver());
+        msg.put("batter", ball.batter());
+        msg.put("bowler", ball.bowler());
+        msg.put("runs", ball.runs());
+        msg.put("extraType", ball.extraType());
+        msg.put("extras", ball.extras());
+        msg.put("isLegal", ball.isLegal());
+        msg.put("wicket", ball.wicket());
+        msg.put("wicketType", ball.wicketType());
+        msg.put("ts", ball.ts());
+        return new TextMessage(mapper.writeValueAsString(msg));
     }
-
     public void broadcast(Ball ball) {
         Set<ClientConnection> room = rooms.get(ball.matchId());
         if (room == null || room.isEmpty()) {
