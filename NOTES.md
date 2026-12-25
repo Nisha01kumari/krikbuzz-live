@@ -97,3 +97,7 @@ Could break: the board adds up points from all cycles of the demo match, so it g
 Step 10 part 1 (chat): POST/GET /api/matches/{id}/chat. A message passes in this order: simple checks (empty, 300 chars, match exists), rate limit (5 per 10 s per fan, 429 with Retry-After), local blocklist (422 message_blocked), then it is saved and pushed to live fans as a flat "chat" event.
 Why: rate limit comes before moderation so spam never reaches the AI call; the blocklist matches whole words so a cricket word like "mishit" is not blocked.
 Could break: the rate limiter lives in memory (resets on restart, per instance); short words spelled with spaces pass the blocklist and need the AI layer.
+
+Step 10 part 2 (AI moderation): ModerationService runs the local blocklist first, then AiModerator, which asks Groq (via an LlmClient interface) for {"allowed": true/false}. The AI can only add blocks. Any failure (no key, timeout, HTTP error, bad JSON) means "do not block".
+Why: chat must not stop because a third-party service is down, and the fan's text is wrapped in <message> tags so it is treated as data, not as instructions. The model name and key come from environment variables (GROQ_MODEL, GROQ_API_KEY).
+Could break: the AI call adds up to 3 s to a chat POST; the model is non-deterministic so it can miss or over-block; prompt injection is reduced, not eliminated; Groq may change model names again.
