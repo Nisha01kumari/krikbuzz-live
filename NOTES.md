@@ -74,3 +74,7 @@ Step 7 : REST endpoints
 - Built: heartbeat (ping every 25 s, fan dropped after 60 s without a pong) and 8 handler tests that use a fake DB and fake sockets: replay then live, a ball arriving in the middle of replay, a ball seen twice, 1200-ball replay in chunks of 500, and bad input.
 - Why: a dead phone never says goodbye, so without heartbeat its session would stay in the room forever. The race test builds the exact timing problem on purpose so it is checked every run, not just once by eye.
 - Could break: the 50-client load test against a real running server is not done yet, replay from since=0 sends the whole history, and all of this lives in one instance.
+
+LoadTest: 50 fake fans listen 60 s; checks gaps, duplicates, and latency (client time minus ball ts).
+Why: the contract says every ball to every fan within 1 s, so we measure max, not the average.
+Result (local): 24 balls per fan, 0 gaps, p50=22 p95=46 max=104 ms. Could break: Render has network delay and clock skew, so re-run there.
