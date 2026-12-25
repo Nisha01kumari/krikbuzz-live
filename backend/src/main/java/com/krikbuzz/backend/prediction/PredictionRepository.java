@@ -77,4 +77,25 @@ public class PredictionRepository {
                 .param("bucket", bucket)
                 .update();
     }
+    
+    /** One line of the leaderboard, without the rank. */
+    public record ScoreRow(long userId, String name, long points) {
+    }
+
+    /** Total points per fan for one match (all cycles), best first. Ties are ordered by name. */
+    public List<ScoreRow> leaderboard(String matchId, int limit) {
+        return jdbc.sql("""
+                SELECT u.id AS user_id, u.name AS name, SUM(p.points) AS total
+                FROM predictions p
+                JOIN users u ON u.id = p.user_id
+                WHERE p.match_id = :matchId AND p.scored = TRUE
+                GROUP BY u.id, u.name
+                ORDER BY total DESC, u.name ASC, u.id ASC
+                LIMIT :limit
+                """)
+                .param("matchId", matchId)
+                .param("limit", limit)
+                .query((rs, i) -> new ScoreRow(rs.getLong("user_id"), rs.getString("name"), rs.getLong("total")))
+                .list();
+    }
 }

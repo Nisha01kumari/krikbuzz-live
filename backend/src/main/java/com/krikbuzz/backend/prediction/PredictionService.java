@@ -7,6 +7,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class PredictionService {
@@ -53,5 +55,30 @@ public class PredictionService {
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "already_predicted");
         }
+    }
+    
+    /** One leaderboard line, with the rank. */
+    public record LeaderboardEntry(int rank, long userId, String name, long points) {
+    }
+
+    /** Best fans first. Equal points share a rank (1, 1, 3). The limit is kept between 1 and 100. */
+    public List<LeaderboardEntry> leaderboard(String matchId, int limit) {
+        if (matches.findById(matchId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "match_not_found");
+        }
+        int capped = Math.max(1, Math.min(limit, 100));
+        List<PredictionRepository.ScoreRow> rows = predictions.leaderboard(matchId, capped);
+        List<LeaderboardEntry> result = new ArrayList<>();
+        int rank = 0;
+        long previousPoints = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            PredictionRepository.ScoreRow row = rows.get(i);
+            if (row.points() != previousPoints) {
+                rank = i + 1;                       // a new score starts a new rank
+                previousPoints = row.points();
+            }
+            result.add(new LeaderboardEntry(rank, row.userId(), row.name(), row.points()));
+        }
+        return result;
     }
 }
