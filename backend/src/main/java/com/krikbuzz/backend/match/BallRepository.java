@@ -118,4 +118,19 @@ public class BallRepository {
                 .single();
         return count > 0;
     }
+    
+    /** Total runs of one over: runs off the bat plus extras. */
+    public int overRuns(String matchId, int cycle, int innings, int over) {
+        return jdbc.sql("""
+                SELECT COALESCE(SUM(runs + extras), 0) FROM balls
+                WHERE match_id = :matchId AND cycle = :cycle
+                  AND innings = :innings AND over_no = :over
+                """)
+                .param("matchId", matchId)
+                .param("cycle", cycle)
+                .param("innings", innings)
+                .param("over", over)
+                .query(Integer.class)
+                .single();
+    }
 }

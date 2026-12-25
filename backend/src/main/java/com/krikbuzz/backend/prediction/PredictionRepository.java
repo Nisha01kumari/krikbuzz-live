@@ -2,6 +2,7 @@ package com.krikbuzz.backend.prediction;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import java.util.List;
 
 @Repository
 public class PredictionRepository {
@@ -25,6 +26,52 @@ public class PredictionRepository {
                 .param("matchId", matchId)
                 .param("cycle", cycle)
                 .param("userId", userId)
+                .param("innings", innings)
+                .param("over", over)
+                .param("bucket", bucket)
+                .update();
+    }
+    
+    /** One over that has finished but still has unscored predictions. */
+    public record FinishedOver(int innings, int over) {
+    }
+
+    /**
+     * Overs with unscored predictions that are finished: 6 legal balls exist,
+     * or a later ball (next over / next innings) exists. Safe to call after every ball.
+     */
+    public List<FinishedOver> findFinishedUnscoredOvers(String matchId, int cycle) {
+        return jdbc.sql("""
+                SELECT DISTINCT p.innings, p.over_no
+                FROM predictions p
+                WHERE p.match_id = :matchId AND p.cycle = :cycle AND p.scored = FALSE
+                  AND (
+                    (SELECT COUNT(*) FROM balls b
+                      WHERE b.match_id = p.match_id AND b.cycle = p.cycle
+                        AND b.innings = p.innings AND b.over_no = p.over_no
+                        AND b.is_legal = TRUE) >= 6
+                    OR EXISTS (SELECT 1 FROM balls b
+                      WHERE b.match_id = p.match_id AND b.cycle = p.cycle
+                        AND (b.innings > p.innings
+                             OR (b.innings = p.innings AND b.over_no > p.over_no)))
+                  )
+                """)
+                .param("matchId", matchId)
+                .param("cycle", cycle)
+                .query((rs, i) -> new FinishedOver(rs.getInt("innings"), rs.getInt("over_no")))
+                .list();
+    }
+
+    /** Gives points to every still-unscored prediction of this bucket for this over. */
+    public int markScored(String matchId, int cycle, int innings, int over, String bucket, int points) {
+        return jdbc.sql("""
+                UPDATE predictions SET scored = TRUE, points = :points
+                WHERE match_id = :matchId AND cycle = :cycle AND innings = :innings
+                  AND over_no = :over AND bucket = :bucket AND scored = FALSE
+                """)
+                .param("points", points)
+                .param("matchId", matchId)
+                .param("cycle", cycle)
                 .param("innings", innings)
                 .param("over", over)
                 .param("bucket", bucket)

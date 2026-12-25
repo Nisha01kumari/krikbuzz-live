@@ -85,3 +85,7 @@ Next: re-run the load test in Step 14 and see if every fan got the same ball lat
 Step 9 part 1 (predictions): POST /api/matches/{id}/predictions saves one guess (0-5, 6-10 or 11+) per fan per over. The user id comes from the token, not from the request body.
 Why: the lock is enforced on the server (first legal ball of the over exists -> 409), the bucket is validated in code because TiDB ignores CHECK, and the UNIQUE key decides when two requests arrive together.
 Could break: a prediction can slip in during the few milliseconds between the lock check and the insert while the first ball is being saved. Also a valid token for a deleted user would hit the foreign key and return 500.
+
+Step 9 part 2 (scoring, so far): ScoringRules turns an over's total runs into a bucket (0-5, 6-10, 11+) and gives 10 points for the same bucket, 3 for a neighbouring one, 0 otherwise. Repository methods find finished overs with unscored predictions, sum the runs of an over, and mark predictions as scored.
+Why: an over counts as finished when 6 legal balls exist OR a later ball exists, and this is re-checked after every ball. That handles an innings that ends early and heals itself if a restart skipped one scoring. The scored = FALSE flag makes scoring happen only once per prediction.
+Could break: predictions from an old demo cycle that were never scored stay unscored after the cycle changes, because we only look at the current cycle. Also, a prediction for an over that never gets played (for example, the chase ends early) is never scored.
