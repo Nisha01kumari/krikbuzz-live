@@ -88,12 +88,17 @@ class LoadTest {
         sockets.forEach(WebSocket::abort);
 
         List<Long> all = new ArrayList<>();
+        List<long[]> samples = new ArrayList<>();     // {latency, fan, seq}
         int problems = 0;
         int fewest = Integer.MAX_VALUE;
         int most = 0;
         for (int i = 0; i < fans.size(); i++) {
             List<Long> seqs = fans.get(i).seqs();
-            all.addAll(fans.get(i).latencies());
+            List<Long> lats = fans.get(i).latencies();
+            all.addAll(lats);
+            for (int k = 0; k < seqs.size(); k++) {
+                samples.add(new long[] {lats.get(k), i, seqs.get(k)});
+            }
             fewest = Math.min(fewest, seqs.size());
             most = Math.max(most, seqs.size());
             for (int k = 1; k < seqs.size(); k++) {
@@ -117,6 +122,19 @@ class LoadTest {
         System.out.println("LOADTEST balls per fan: min=" + fewest + " max=" + most);
         System.out.println("LOADTEST gaps/duplicates: " + problems);
         System.out.println("LOADTEST latency ms: p50=" + p50 + " p95=" + p95 + " max=" + max);
+
+        // Diagnostics: which balls were slowest, and did every fan see them late?
+        samples.sort((a, b) -> Long.compare(b[0], a[0]));
+        System.out.println("LOADTEST spread (max - p50): " + (max - p50) + " ms (clock skew does not change this)");
+        System.out.println("LOADTEST 5 slowest deliveries (fan, seq, ms):");
+        for (int k = 0; k < Math.min(5, samples.size()); k++) {
+            long[] s = samples.get(k);
+            System.out.println("LOADTEST   fan=" + s[1] + " seq=" + s[2] + " ms=" + s[0]);
+        }
+        long worstSeq = samples.get(0)[2];
+        long late = samples.stream().filter(s -> s[2] == worstSeq && s[0] > p50 + 1000).count();
+        System.out.println("LOADTEST seq " + worstSeq + ": " + late + " of " + clients
+                + " fans got it more than 1 s later than normal");
 
         assertTrue(fewest > 0, "some fan received no ball at all");
         assertTrue(problems == 0, problems + " gap/duplicate problems (see LOADTEST lines above)");

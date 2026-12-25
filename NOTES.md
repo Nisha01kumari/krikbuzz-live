@@ -78,3 +78,6 @@ Step 7 : REST endpoints
 LoadTest: 50 fake fans listen 60 s; checks gaps, duplicates, and latency (client time minus ball ts).
 Why: the contract says every ball to every fan within 1 s, so we measure max, not the average.
 Result (local): 24 balls per fan, 0 gaps, p50=22 p95=46 max=104 ms. Could break: Render has network delay and clock skew, so re-run there.
+
+Known issue: on Render free plan, 1 of 3 load-test runs had a ball reach a fan 2.3 s late (spread 2.4 s). The other 2 runs had spread of about 220 ms. Cause not found (server pause, TiDB insert, or client side).
+Next: re-run the load test in Step 14 and see if every fan got the same ball late.
