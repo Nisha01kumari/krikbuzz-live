@@ -13,10 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class ApiExceptionHandler {
 
     // For errors we throw ourselves, like 409 "Email already registered" and 401 "Invalid email or password".
+    // Some of them carry headers too (for example 429 with Retry-After), so we pass those on.
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleStatus(ResponseStatusException ex) {
         String message = ex.getReason() == null ? "error" : ex.getReason();
-        return ResponseEntity.status(ex.getStatusCode()).body(Map.<String, Object>of("error", message));
+        return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders())
+                .body(Map.<String, Object>of("error", message));
     }
 
     // For bad input (@Valid failed): 400 plus which field is wrong and why.
