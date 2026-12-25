@@ -89,3 +89,7 @@ Could break: a prediction can slip in during the few milliseconds between the lo
 Step 9 part 2 (scoring, so far): ScoringRules turns an over's total runs into a bucket (0-5, 6-10, 11+) and gives 10 points for the same bucket, 3 for a neighbouring one, 0 otherwise. Repository methods find finished overs with unscored predictions, sum the runs of an over, and mark predictions as scored.
 Why: an over counts as finished when 6 legal balls exist OR a later ball exists, and this is re-checked after every ball. That handles an innings that ends early and heals itself if a restart skipped one scoring. The scored = FALSE flag makes scoring happen only once per prediction.
 Could break: predictions from an old demo cycle that were never scored stay unscored after the cycle changes, because we only look at the current cycle. Also, a prediction for an over that never gets played (for example, the chase ends early) is never scored.
+
+Step 9 part 3 (leaderboard): the simulator scores finished overs after every ball (current and previous cycle) and sends a leaderboard event to live fans. GET /api/matches/{id}/leaderboard returns total points per fan with shared ranks for ties (1, 1, 3).
+Why: the event has no seq, so it takes a separate path that never touches lastSent, and fans who are still replaying skip it and read the board from REST.
+Could break: the board adds up points from all cycles of the demo match, so it grows forever; a scoring failure is only logged and retried after the next ball.
