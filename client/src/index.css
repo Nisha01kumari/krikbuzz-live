@@ -41,3 +41,21 @@ button { cursor: pointer; }
 .btn-primary:disabled { opacity: 0.6; cursor: default; }
 .btn-link { background: none; border: none; color: var(--accent); padding: 8px 0; font-weight: 600; }
 .error { background: #2e1717; color: #ff9a9a; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.feed-item:last-child { border-bottom: 0; }
+.feed-over { width: 34px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 6px; }
+.chip { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; display: grid; place-items: center; font-weight: 700; background: var(--border); color: var(--text); flex: none; }
+.chip-four { background: var(--blue); color: #06121f; }
+.chip-six { background: var(--accent); color: var(--accent-ink); }
+.chip-wicket { background: var(--red); color: #2a0a0a; }
+.chip-extra { background: var(--amber); color: #2a1d00; }
+.feed-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.feed-who { font-size: 13px; color: var(--muted); }
+.feed-line { overflow-wrap: anywhere; }
+
+.card + .card { margin-top: 12px; }
+.scoreboard p { margin: 0; }
+.score { font-family: var(--font-head); font-size: 48px; font-weight: 700; line-height: 1.1; margin: 4px 0; }
+.this-over { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0; }
