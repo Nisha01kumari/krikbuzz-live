@@ -4,20 +4,20 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /** Counts AI calls in the last minute and the last 24 hours (sliding windows) and refuses beyond the limits. */
-final class AiBudget {
+public final class AiBudget {
 
     private final int perMinute;
     private final int perDay;
     private final Deque<Long> lastMinute = new ArrayDeque<>();
     private final Deque<Long> lastDay = new ArrayDeque<>();
 
-    AiBudget(int perMinute, int perDay) {
+    public AiBudget(int perMinute, int perDay) {
         this.perMinute = perMinute;
         this.perDay = perDay;
     }
 
     /** true and the call is counted, or false when a limit is reached. */
-    synchronized boolean tryAcquire(long nowMs) {
+    public synchronized boolean tryAcquire(long nowMs) {
         prune(lastMinute, nowMs - 60_000L);
         prune(lastDay, nowMs - 86_400_000L);
         if (lastMinute.size() >= perMinute || lastDay.size() >= perDay) {
