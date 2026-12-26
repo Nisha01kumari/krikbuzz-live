@@ -59,3 +59,22 @@ button { cursor: pointer; }
 .scoreboard p { margin: 0; }
 .score { font-family: var(--font-head); font-size: 48px; font-weight: 700; line-height: 1.1; margin: 4px 0; }
 .this-over { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0; }
+
+.screen { padding-bottom: 80px; }
+.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; display: flex; background: var(--surface); border-top: 1px solid var(--border); }
+.tab { flex: 1; padding: 14px 0; background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; }
+.tab.active { color: var(--accent); font-weight: 700; }
+.bucket-row { display: flex; gap: 8px; border: 0; padding: 0; margin: 12px 0; }
+.bucket { position: relative; flex: 1; }
+.bucket input { position: absolute; opacity: 0; }
+.bucket span { display: block; text-align: center; padding: 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.bucket input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.bucket input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.board { list-style: none; margin: 12px 0 0; padding: 0; }
+.board-row { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--border); border-radius: 8px; }
+.board-row:last-child { border-bottom: 0; }
+.board-row.me { background: rgba(198, 240, 60, 0.12); }
+.board-rank { width: 28px; font-family: var(--font-head); font-weight: 700; color: var(--accent); }
+.board-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.board-points { font-variant-numeric: tabular-nums; font-weight: 700; }
