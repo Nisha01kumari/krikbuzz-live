@@ -2,6 +2,8 @@ package com.krikbuzz.backend.match;
 
 import java.sql.Types;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -132,5 +134,37 @@ public class BallRepository {
                 .param("over", over)
                 .query(Integer.class)
                 .single();
+    }
+    
+    /** Saves the commentary line for one ball. Returns false if that ball does not exist. */
+    public boolean updateCommentary(String matchId, long seq, String text) {
+        return jdbc.sql("UPDATE balls SET commentary = :text WHERE match_id = :matchId AND seq = :seq")
+                .param("text", text)
+                .param("matchId", matchId)
+                .param("seq", seq)
+                .update() > 0;
+    }
+
+    /**
+     * Commentary lines for balls after "since", as seq -> text, oldest first.
+     * Balls that have no commentary yet are simply not in the map.
+     */
+    public Map<Long, String> findCommentarySince(String matchId, long since, int limit) {
+        Map<Long, String> result = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT seq, commentary FROM balls
+                WHERE match_id = :matchId AND seq > :since AND commentary IS NOT NULL
+                ORDER BY seq
+                LIMIT :limit
+                """)
+                .param("matchId", matchId)
+                .param("since", since)
+                .param("limit", limit)
+                .query((rs, i) -> {
+                    result.put(rs.getLong("seq"), rs.getString("commentary"));
+                    return rs.getLong("seq");
+                })
+                .list();
+        return result;
     }
 }

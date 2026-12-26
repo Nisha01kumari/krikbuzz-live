@@ -31,19 +31,26 @@ public class GroqClient implements LlmClient {
 
     private final String apiKey;
     private final String model;
-    private final Duration timeout;
+    private final Duration defaultTimeout;
 
     public GroqClient(@Value("${GROQ_API_KEY:}") String apiKey,
                       @Value("${GROQ_MODEL:openai/gpt-oss-20b}") String model,
                       @Value("${GROQ_TIMEOUT_MS:3000}") long timeoutMs) {
         this.apiKey = apiKey;
         this.model = model;
-        this.timeout = Duration.ofMillis(timeoutMs);
+        this.defaultTimeout = Duration.ofMillis(timeoutMs);
         log.info("LLM client ready: model={}, keyPresent={}, timeoutMs={}", model, !apiKey.isBlank(), timeoutMs);
     }
 
+    /** Moderation style call: temperature 0 (same input, same answer) and the default timeout. */
     @Override
     public Optional<String> complete(String system, String user, boolean jsonOnly) {
+        return complete(system, user, jsonOnly, 0, defaultTimeout);
+    }
+
+    @Override
+    public Optional<String> complete(String system, String user, boolean jsonOnly,
+                                     double temperature, Duration timeout) {
         if (apiKey.isBlank()) {
             return Optional.empty();           // no key configured: behave like "AI is down"
         }
@@ -53,7 +60,7 @@ public class GroqClient implements LlmClient {
             body.put("messages", List.of(
                     Map.of("role", "system", "content", system),
                     Map.of("role", "user", "content", user)));
-            body.put("temperature", 0);
+            body.put("temperature", temperature);
             body.put("reasoning_effort", "low");
             body.put("max_completion_tokens", 600);
             if (jsonOnly) {

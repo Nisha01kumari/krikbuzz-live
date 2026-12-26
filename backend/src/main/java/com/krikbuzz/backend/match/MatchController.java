@@ -26,6 +26,22 @@ public class MatchController {
     public record MatchView(String id, String teamA, String teamB, String status,
                             int oversLimit, int currentCycle, Scoreboard scoreboard) {}
 
+    /**
+     * One ball as returned by GET /balls: every field of Ball plus the AI commentary line.
+     * commentary is null while the line is not ready yet (it is written after the ball is broadcast).
+     */
+    public record BallView(String matchId, long seq, int innings, int over, int ballInOver,
+                           String batter, String bowler, int runs, String extraType, int extras,
+                           boolean isLegal, boolean wicket, String wicketType, long ts,
+                           String commentary) {
+
+        static BallView from(Ball b, String commentary) {
+            return new BallView(b.matchId(), b.seq(), b.innings(), b.over(), b.ballInOver(),
+                    b.batter(), b.bowler(), b.runs(), b.extraType(), b.extras(),
+                    b.isLegal(), b.wicket(), b.wicketType(), b.ts(), commentary);
+        }
+    }
+
     private final MatchRepository matches;
     private final BallRepository balls;
     private final ScoreboardService scoreboards;
@@ -49,13 +65,18 @@ public class MatchController {
         return view(find(id));
     }
 
-    /** Catch-up API: every ball with seq > since, oldest first. */
+    /** Catch-up API: every ball with seq > since, oldest first, with its commentary if it exists. */
     @GetMapping("/{id}/balls")
     public Map<String, Object> balls(@PathVariable String id,
                                      @RequestParam(defaultValue = "0") String since) {
         long sinceSeq = parseSince(since);
         find(id);   // unknown match -> 404
-        return Map.of("balls", balls.findSince(id, sinceSeq, MAX_BALLS_PER_REQUEST));
+        List<Ball> found = balls.findSince(id, sinceSeq, MAX_BALLS_PER_REQUEST);
+        Map<Long, String> lines = balls.findCommentarySince(id, sinceSeq, MAX_BALLS_PER_REQUEST);
+        List<BallView> out = found.stream()
+                .map(b -> BallView.from(b, lines.get(b.seq())))
+                .toList();
+        return Map.of("balls", out);
     }
 
     /** Admin only (SecurityConfig): plays ONE extra simulated ball for this match. */
