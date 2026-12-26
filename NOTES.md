@@ -116,3 +116,8 @@ Could break: the AI call adds up to 3 s to a chat POST; the model is non-determi
 - What I built: login, a live scoreboard and ball feed over a raw WebSocket (reconnect with since=lastSeq and dedupe by seq), predictions and leaderboard, fan chat, AI commentary under each ball, and an "Ask the match" box.
 - Why: the socket hook lives in the parent component so switching tabs never drops the connection; the server stays the source of truth (locks, rate limits, moderation) and the UI only shows its answers and error codes.
 - What could break: the token is in localStorage (an XSS risk; an httpOnly cookie is safer); every fan refetches the scoreboard on every ball, which will not scale to 100,000 fans; chat messages missed while offline are only recovered by reloading history.
+
+### Load test (WebSocket, 50 fans)
+- Built: tools/ws-load-test.mjs opens 50 WebSocket clients on the live Render URL and checks that every ball reaches every client; result was 22 balls, none missed, worst spread 164 ms.
+- Why: the brief says every ball must reach every client within 1 s, and "spread" (arrival-time difference between clients on one machine) is immune to clock skew, unlike "age" against the server timestamp.
+- What could break: it was one run from one laptop with 50 clients, and it does not test reconnect replay; at 100,000 fans the per-ball scoreboard refetch would hit the database first.
