@@ -18,8 +18,12 @@ function socketUrl(matchId, since) {
  * Live feed for one match.
  * Returns { status, balls (newest first), commentary (seq -> text) }.
  * Other events (leaderboard, chat) are passed to onEvent.
+ *
+ * startSince: undefined = still finding where to start (do not connect yet),
+ *             null      = just go live,
+ *             number    = replay every ball after this seq, then go live.
  */
-export function useMatchSocket(matchId, onEvent) {
+export function useMatchSocket(matchId, onEvent, startSince) {
   const [status, setStatus] = useState("connecting"); // connecting | live | reconnecting
   const [balls, setBalls] = useState([]);
   const [commentary, setCommentary] = useState({});
@@ -31,6 +35,11 @@ export function useMatchSocket(matchId, onEvent) {
   }, [onEvent]);
 
   useEffect(() => {
+    if (startSince === undefined) return; // wait until we know where to start
+    if (lastSeq.current === null && startSince !== null) {
+      lastSeq.current = startSince;       // first connect replays from here
+    }
+
     let ws = null;
     let timer = null;
     let attempt = 0;
@@ -81,7 +90,7 @@ export function useMatchSocket(matchId, onEvent) {
       clearTimeout(timer);
       if (ws) ws.close();
     };
-  }, [matchId]);
+  }, [matchId, startSince]);
 
   return { status, balls, commentary };
 }

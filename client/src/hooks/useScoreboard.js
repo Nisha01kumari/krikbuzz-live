@@ -14,18 +14,23 @@ export function useScoreboard(call, matchId, latestSeq) {
 
   useEffect(() => {
     let cancelled = false; // ignore answers that arrive after a newer request started
-    callRef
-      .current("/api/matches")
-      .then((list) => {
-        if (cancelled) return;
-        setMatch(list.find((m) => m.id === matchId) ?? null);
-        setError(null);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load the scoreboard.");
-      });
+    // Wait a moment: a burst of replayed balls changes latestSeq many times in a row,
+    // and only the last change should cause a request (a "debounce").
+    const timer = setTimeout(() => {
+      callRef
+        .current("/api/matches")
+        .then((list) => {
+          if (cancelled) return;
+          setMatch(list.find((m) => m.id === matchId) ?? null);
+          setError(null);
+        })
+        .catch(() => {
+          if (!cancelled) setError("Could not load the scoreboard.");
+        });
+    }, 150);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [matchId, latestSeq]);
 

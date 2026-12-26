@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMatchSocket } from "./hooks/useMatchSocket.js";
 import { useScoreboard } from "./hooks/useScoreboard.js";
 import { useChat } from "./hooks/useChat.js";
+import { useReplayStart } from "./hooks/useReplayStart.js";
 import Scoreboard from "./Scoreboard.jsx";
 import BallFeed from "./BallFeed.jsx";
 import PredictPanel from "./PredictPanel.jsx";
@@ -25,6 +26,7 @@ export default function MatchCentre({ auth }) {
   const [boardTick, setBoardTick] = useState(0); // bumps when the server says "leaderboard changed"
   const [asks, setAsks] = useState([]); // newest first
   const chat = useChat(auth.call, MATCH_ID);
+  const startSince = useReplayStart(auth.call, MATCH_ID, 30); // where the feed should start
   const addChat = chat.add;
 
   const onEvent = useCallback(
@@ -40,7 +42,8 @@ export default function MatchCentre({ auth }) {
   }, []);
 
   // The socket lives here (the parent), so switching tabs never disconnects it.
-  const { status, balls, commentary } = useMatchSocket(MATCH_ID, onEvent);
+  // It waits until startSince is known, then replays the last balls and goes live.
+  const { status, balls, commentary } = useMatchSocket(MATCH_ID, onEvent, startSince);
   const latestSeq = balls[0]?.seq ?? null; // newest ball first
   const { match, error } = useScoreboard(auth.call, MATCH_ID, latestSeq);
 
