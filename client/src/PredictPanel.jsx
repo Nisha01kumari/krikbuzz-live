@@ -3,8 +3,13 @@ import { useState } from "react";
 const BUCKETS = ["0-5", "6-10", "11+"];
 
 // Turn what the server said into a sentence a fan understands.
+// Turn what the server said into a sentence a fan understands.
+// 409 means two different things, so we go by the error code, not the status.
 function errorText(err) {
-  if (err.code === "prediction_locked" || err.status === 409) {
+  if (err.code === "already_predicted") {
+    return "You have already predicted this over.";
+  }
+  if (err.code === "prediction_locked") {
     return "Predictions for this over are closed. Try the next over.";
   }
   if (err.code === "invalid_over") {

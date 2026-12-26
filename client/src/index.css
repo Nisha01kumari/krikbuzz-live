@@ -78,3 +78,22 @@ button { cursor: pointer; }
 .board-rank { width: 28px; font-family: var(--font-head); font-weight: 700; color: var(--accent); }
 .board-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .board-points { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chat-list { list-style: none; margin: 12px 0; padding: 0; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-msg { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+.chat-msg.mine { border-color: var(--accent); }
+.chat-name { display: block; font-size: 12px; color: var(--muted); }
+.chat-text { overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: 8px; }
+.chat-form input { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.chat-form .btn { width: auto; padding-left: 20px; padding-right: 20px; }
+.counter { text-align: right; margin: 4px 0 0; font-size: 12px; }
+
+html { color-scheme: dark; }
+.suggest-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.suggest { padding: 8px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.suggest:hover { border-color: var(--accent); }
+.ask-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ask-q { margin: 0; font-size: 13px; color: var(--muted); }
+.ask-a { margin: 2px 0 0; }
