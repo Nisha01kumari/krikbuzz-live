@@ -16,7 +16,7 @@ public class SimulatorService {
 
     private static final Logger log = LoggerFactory.getLogger(SimulatorService.class);
 
-    static final long PAUSE_AFTER_MATCH_MS = 10_000;
+    static final long PAUSE_AFTER_MATCH_MS = 2_000;
 
     // Made-up player names (no real people)
     private static final String[] TEAM_A = {
