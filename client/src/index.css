@@ -97,3 +97,7 @@ html { color-scheme: dark; }
 .ask-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .ask-q { margin: 0; font-size: 13px; color: var(--muted); }
 .ask-a { margin: 2px 0 0; }
+
+.banner { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+.banner-info { background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+.banner-warn { background: rgba(255, 200, 87, 0.12); border: 1px solid var(--amber); color: var(--amber); }
