@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 
 class CommentaryValidatorTest {
 
-    private static final String FACTS = "over 4.2, runs 6, score 38/1";
+    // Same shape as CommentaryText.facts(): this ball only, no team total.
+    private static final String FACTS =
+            "over: 5; batter: Kohli; bowler: Starc; runs off the bat: 6; extra: none; wicket: no";
 
     @Test
     void acceptsALineThatOnlyUsesGivenNumbers() {
-        assertTrue(CommentaryValidator.isAcceptable("SIX! Kohli launches it, 38/1 after 4.2 overs.", FACTS));
+        assertTrue(CommentaryValidator.isAcceptable("SIX! Kohli launches it for 6 runs in over 5.", FACTS));
     }
 
     @Test
@@ -27,6 +29,12 @@ class CommentaryValidatorTest {
     @Test
     void rejectsAnInventedNumberWord() {
         assertFalse(CommentaryValidator.isAcceptable("Kohli reaches his fifty with a six!", FACTS));
+    }
+
+    @Test
+    void rejectsScoreLikeTextEvenIfTheDigitsAreInTheFacts() {
+        assertFalse(CommentaryValidator.isAcceptable("Kohli hits a six, making it 6/5.", FACTS));
+        assertFalse(CommentaryValidator.isAcceptable("Kohli hits a six, making it 6 for 5.", FACTS));
     }
 
     @Test

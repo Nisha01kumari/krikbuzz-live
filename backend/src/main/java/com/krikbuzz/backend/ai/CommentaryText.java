@@ -9,10 +9,13 @@ public final class CommentaryText {
     }
 
     /**
-     * The only information the model may use. Every number in the model's answer must appear here
-     * (see CommentaryValidator). "score" is computed by our own code, never by the model.
+     * The only information the model may use. It describes THIS ball only: no team total, no wickets
+     * fallen. Less data means fewer things the model can get wrong. Every number in the model's answer
+     * must appear here, and the validator also checks claims (wicket, extra, boundary) against it.
      */
-    public static String facts(Ball b, String score) {
+    public static String facts(Ball b) {
+        String type = b.extraType() == null ? "none" : b.extraType();
+        String extra = "none".equals(type) ? "none" : type + " " + b.extras();
         String wicket = b.wicket()
                 ? "yes (" + (b.wicketType() == null ? "unknown" : b.wicketType()) + ")"
                 : "no";
@@ -20,10 +23,11 @@ public final class CommentaryText {
                 + "; batter: " + b.batter()
                 + "; bowler: " + b.bowler()
                 + "; runs off the bat: " + b.runs()
-                + "; extras: " + b.extras() + " (" + b.extraType() + ")"
-                + "; wicket: " + wicket
-                + "; score after this ball: " + score;
+                + "; extra: " + extra
+                + "; wicket: " + wicket;
     }
+
+  
 
     /** A deterministic line built only from the ball itself. Always available, never fails. */
     public static String template(Ball b) {

@@ -60,17 +60,18 @@ class CommentaryTextTest {
     }
 
     @Test
-    void factsShowOverAsOneBasedAndIncludeTheScore() {
-        String facts = CommentaryText.facts(runsBall(6), "38/1");
+    void factsShowOverAsOneBasedAndHaveNoTeamScore() {
+        String facts = CommentaryText.facts(runsBall(6));
         assertTrue(facts.contains("over: 5"));            // DB over 4 is the 5th over
         assertTrue(facts.contains("runs off the bat: 6"));
-        assertTrue(facts.contains("38/1"));
+        assertFalse(facts.contains("score"));
     }
 
     @Test
     void aGoodLineBuiltFromTheFactsPassesTheValidator() {
-        String facts = CommentaryText.facts(runsBall(6), "38/1");
-        assertTrue(CommentaryValidator.isAcceptable("SIX! Kohli smashes it, 38/1 now.", facts));
+        String facts = CommentaryText.facts(runsBall(6));
+        assertTrue(CommentaryValidator.isAcceptable("SIX! Kohli smashes Starc over the rope.", facts));
         assertFalse(CommentaryValidator.isAcceptable("SIX! Kohli smashes it, 52 now.", facts));
+        assertFalse(CommentaryValidator.isAcceptable("SIX! Kohli smashes it, 38/1 now.", facts));
     }
 }
