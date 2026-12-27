@@ -121,3 +121,8 @@ Could break: the AI call adds up to 3 s to a chat POST; the model is non-determi
 - Built: tools/ws-load-test.mjs opens 50 WebSocket clients on the live Render URL and checks that every ball reaches every client; result was 22 balls, none missed, worst spread 164 ms.
 - Why: the brief says every ball must reach every client within 1 s, and "spread" (arrival-time difference between clients on one machine) is immune to clock skew, unlike "age" against the server timestamp.
 - What could break: it was one run from one laptop with 50 clients, and it does not test reconnect replay; at 100,000 fans the per-ball scoreboard refetch would hit the database first.
+
+### Local moderation hardening
+- Built: LocalModerator now catches repeated letters (fuuuck), digit/symbol tricks (sh1t, a$$hole), masked letters (f*ck) and spaced-out letters (f u c k), with 8 new unit tests; the simulator pause between replay cycles went from 10 s to 2 s.
+- Why: moderation must still block clear insults when the AI is rate-limited (Groq returned HTTP 429 on Render), and the feed must never go silent for more than 3 s.
+- What could break: the blocklist is short and only covers English and Hinglish words; whole-word matching lets creative spellings through, which the AI layer then has to catch (and it fails open if it is down).
