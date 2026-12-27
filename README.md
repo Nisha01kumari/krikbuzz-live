@@ -212,3 +212,21 @@ The `Dockerfile` has three stages: build React with Node, build the Spring Boot 
 ## AI-assisted development
 
 I used Claude as a pair programmer: learn prompts first, small build prompts, my own review, tests, and a log of the prompts in [PROMPTS.md](PROMPTS.md). Decisions I changed or rejected, and what could break at each step, are in [NOTES.md](NOTES.md).
+
+## Test logins
+
+- **Fan:** open the live link and sign up with any email (for example `grader1@example.com`) and a password of at least 8 characters. Every new account is a `fan`.
+- **Admin:** the admin account is created on the server from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, so its password is not published in this public repo. The admin-only endpoint (`POST /api/matches/demo/simulate`) is covered by `ContractTest` when you set `CONTRACT_ADMIN_EMAIL` and `CONTRACT_ADMIN_PASSWORD`.
+
+## Test logins
+
+Live app: https://krikbuzz-live-5i2r.onrender.com
+
+| Role | How to get it |
+|------|---------------|
+| Fan | Sign up with any email, for example `grader1@example.com`, and a password of at least 8 characters. Every new account is a fan. |
+| Admin (demo) | Email `demoadmin@example.com`, password `volleyball123` |
+
+The demo admin can only play one extra simulated ball
+(`POST /api/matches/demo/simulate`). It is a dedicated demo account and its
+password is used nowhere else.
