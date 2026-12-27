@@ -8,6 +8,9 @@ spring:
     hikari:
       # Don't crash at startup if MySQL isn't ready (useful while we only test /api/health).
       initialization-fail-timeout: -1
+      # Hosted TiDB closes idle connections. Retire ours before that (5 min) and ping idle ones (2 min).
+      max-lifetime: 300000
+      keepalive-time: 120000
 
 server:
   port: ${PORT:8080}
