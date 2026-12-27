@@ -136,3 +136,8 @@ Could break: the AI call adds up to 3 s to a chat POST; the model is non-determi
 - Built: ContractTest runs 19 checks against a running server (local or the Render URL, set by CONTRACT_BASE_URL): auth and role handling, balls since a cursor, live and reconnect-replay WebSocket order, predictions (201, 409, 400), chat (422, 429), ask, and admin-only simulate.
 - Why: the brief's API contract is what the graders call, so a test that uses the same HTTP and WebSocket calls catches drift that unit tests cannot.
 - What could break: it needs a live server and creates throwaway users, it skips itself when CONTRACT_BASE_URL is not set, and a few cases skip when the innings is changing.
+
+### Hardening (security headers, body limit, auth rate limit)
+- Built: a Content-Security-Policy, Referrer-Policy and frame deny header; a 16 KB body limit on /api (413, and 411 for chunked uploads); a login limiter that locks an email after 10 FAILED logins per minute (429 + Retry-After) plus a loose per-IP flood limit; and removed Spring's default user with a generated password.
+- Why: a fan-facing app must not be framed or injected with outside scripts, must not accept huge bodies, and must not allow unlimited password guessing or BCrypt CPU floods. Only failed logins count, so a grader logging in repeatedly as one account is never blocked.
+- Could break: the limiters live in memory, so they are per instance and reset on restart (2 instances need Redis); the CSP could block an outside font or script if we add one; the JWT is in localStorage, so an XSS bug would expose it.
