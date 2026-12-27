@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Tests the HTTP side: status codes, validation and role rules. */
 @WebMvcTest(value = AuthController.class,
         properties = "app.jwt.secret=test-secret-that-is-at-least-32-characters-long")
-@Import({SecurityConfig.class, JwtService.class, AuthApiTest.Probe.class})
+@Import({SecurityConfig.class, JwtService.class, AuthRateLimiter.class, AuthApiTest.Probe.class})
 class AuthApiTest {
 
     @Autowired
