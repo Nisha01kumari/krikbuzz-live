@@ -131,3 +131,8 @@ Could break: the AI call adds up to 3 s to a chat POST; the model is non-determi
 - Built: the model now gets only this ball's facts (no team total, no wickets fallen), and CommentaryValidator also rejects score-like text and claims that contradict the facts (a wicket when "wicket: no", extras when "extra: none", a boundary on a non-4/6 ball); 7 new tests.
 - Why: an earlier AI line said "8 for 1 with no wickets": every digit was in the facts so the digit check passed, but the meaning was wrong.
 - What could break: the word lists are small, so a creative wrong claim can still pass (the template fallback only covers rejected lines); strict rules may reject some good lines, which then fall back to the template.
+
+### Contract tests
+- Built: ContractTest runs 19 checks against a running server (local or the Render URL, set by CONTRACT_BASE_URL): auth and role handling, balls since a cursor, live and reconnect-replay WebSocket order, predictions (201, 409, 400), chat (422, 429), ask, and admin-only simulate.
+- Why: the brief's API contract is what the graders call, so a test that uses the same HTTP and WebSocket calls catches drift that unit tests cannot.
+- What could break: it needs a live server and creates throwaway users, it skips itself when CONTRACT_BASE_URL is not set, and a few cases skip when the innings is changing.
