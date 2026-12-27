@@ -112,7 +112,9 @@ class SimulatorServiceTest {
         List<Ball> all = concat(legalBalls(1, 1, 6, 90_000), legalBalls(2, 7, 6, 100_000));
         matchWith(1, 1, all, 13);
 
-        Optional<Ball> result = sim.playNextBall("demo", 105_000);   // only 5 s later
+        // 1 ms before the pause ends: the last ball was at 100_000
+        long stillPausing = 100_000 + SimulatorService.PAUSE_AFTER_MATCH_MS - 1;
+        Optional<Ball> result = sim.playNextBall("demo", stillPausing);
 
         assertTrue(result.isEmpty());
         verify(balls, never()).insert(any(Ball.class), anyInt());
@@ -124,7 +126,8 @@ class SimulatorServiceTest {
         List<Ball> all = concat(legalBalls(1, 1, 6, 90_000), legalBalls(2, 7, 6, 100_000));
         matchWith(1, 1, all, 13);
 
-        Ball b = sim.playNextBall("demo", 111_000).orElseThrow();    // 11 s later
+               // the pause is over: 1 ms after the last ball plus the pause
+        Ball b = sim.playNextBall("demo", 100_000 + SimulatorService.PAUSE_AFTER_MATCH_MS + 1).orElseThrow(); // 11 s later
 
         assertEquals(13, b.seq());               // seq keeps growing, never resets
         assertEquals(1, b.innings());
