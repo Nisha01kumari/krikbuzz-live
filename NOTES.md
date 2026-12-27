@@ -126,3 +126,8 @@ Could break: the AI call adds up to 3 s to a chat POST; the model is non-determi
 - Built: LocalModerator now catches repeated letters (fuuuck), digit/symbol tricks (sh1t, a$$hole), masked letters (f*ck) and spaced-out letters (f u c k), with 8 new unit tests; the simulator pause between replay cycles went from 10 s to 2 s.
 - Why: moderation must still block clear insults when the AI is rate-limited (Groq returned HTTP 429 on Render), and the feed must never go silent for more than 3 s.
 - What could break: the blocklist is short and only covers English and Hinglish words; whole-word matching lets creative spellings through, which the AI layer then has to catch (and it fails open if it is down).
+
+### Commentary grounding fix
+- Built: the model now gets only this ball's facts (no team total, no wickets fallen), and CommentaryValidator also rejects score-like text and claims that contradict the facts (a wicket when "wicket: no", extras when "extra: none", a boundary on a non-4/6 ball); 7 new tests.
+- Why: an earlier AI line said "8 for 1 with no wickets": every digit was in the facts so the digit check passed, but the meaning was wrong.
+- What could break: the word lists are small, so a creative wrong claim can still pass (the template fallback only covers rejected lines); strict rules may reject some good lines, which then fall back to the template.
